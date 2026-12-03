@@ -1,4 +1,5 @@
 require('dotenv').config();
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -58,6 +59,11 @@ app.get('/health', (req, res) => {
     uptime: process.uptime(),
     timestamp: new Date().toISOString()
   });
+});
+
+// RapidAPI OpenAPI 3.0 Spec for 1-click Studio import
+app.get('/openapi.json', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'openapi.json'));
 });
 
 // RapidAPI Root Welcome & Discovery

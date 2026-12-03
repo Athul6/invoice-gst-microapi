@@ -1,0 +1,168 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Invoice & Receipt Parser + Indian GSTIN Validator API",
+    "description": "Multimodal Gemini 2.5 Flash PDF/Image/Text invoice extractor with guaranteed JSON schema output, deterministic Indian GSTIN Luhn Modulo 36 checksum validator, and CGST/SGST/IGST tax calculator.",
+    "version": "2.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://invoice-gst-microapi.onrender.com",
+      "description": "Production server (replace with your Render/Railway URL)"
+    },
+    {
+      "url": "http://localhost:3000",
+      "description": "Local development server"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health Check",
+        "description": "Verify API uptime and Gemini 2.5 Flash readiness.",
+        "responses": {
+          "200": {
+            "description": "Service is healthy"
+          }
+        }
+      }
+    },
+    "/v1/extract-invoice": {
+      "post": {
+        "summary": "Extract Structured Invoice Data (PDF, Base64, or Text)",
+        "description": "Uses Gemini 2.5 Flash multimodal vision and schema enforcement to extract vendor info, GSTIN, invoice number, date, currency, line items, subtotal, tax, and total.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "example": "TAX INVOICE #INV-2026-01\nGSTIN: 29AABCU9603R1ZJ\nTotal: INR 17700.00"
+                  },
+                  "base64Pdf": {
+                    "type": "string",
+                    "description": "Base64-encoded PDF string"
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Structured invoice JSON"
+          },
+          "400": {
+            "description": "Missing input payload"
+          }
+        }
+      }
+    },
+    "/v1/validate-gstin": {
+      "post": {
+        "summary": "Validate Indian GSTIN (Format + Modulo 36 Checksum)",
+        "description": "Validates a 15-character Indian GSTIN structure, computes the Modulo 36 check digit, and decodes the state name and PAN.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["gstin"],
+                "properties": {
+                  "gstin": {
+                    "type": "string",
+                    "example": "29AABCU9603R1ZJ"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "GSTIN validation result with state and PAN breakdown"
+          }
+        }
+      }
+    },
+    "/v1/parse-invoice-text": {
+      "post": {
+        "summary": "Deterministic Raw Invoice Text Parser",
+        "description": "Fast regex-based extractor for raw OCR invoice text (no LLM key required).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["text"],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "example": "Invoice Number: INV-101\nSub Total: INR 15000\nCGST @ 9%: INR 1350\nSGST @ 9%: INR 1350\nTotal: INR 17700"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Parsed metadata and financials"
+          }
+        }
+      }
+    },
+    "/v1/calculate-tax": {
+      "post": {
+        "summary": "Calculate Indian GST (CGST/SGST vs IGST)",
+        "description": "Calculates intrastate CGST+SGST or interstate IGST tax breakdown.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["amount"],
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "example": 10000
+                  },
+                  "rate": {
+                    "type": "number",
+                    "example": 18
+                  },
+                  "isInterState": {
+                    "type": "boolean",
+                    "example": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Calculated tax breakdown"
+          }
+        }
+      }
+    }
+  }
+}
